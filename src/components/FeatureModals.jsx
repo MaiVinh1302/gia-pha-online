@@ -1,6 +1,103 @@
 import { useState } from 'react';
-import { X, Lock, Globe, Download, Printer, FolderPlus, ShieldCheck } from 'lucide-react';
+import { X, Lock, Globe, Download, Printer, FolderPlus, ShieldCheck, Edit3 } from 'lucide-react';
 import { downloadPng, downloadSvg } from '../utils/exportUtils';
+
+export function EditTreeModal({ tree, onClose, onSave }) {
+  const [name, setName] = useState(tree.name || '');
+  const [bannerTitle, setBannerTitle] = useState(
+    tree.exportSettings?.title || (tree.name || '').toUpperCase()
+  );
+  const [branch, setBranch] = useState(tree.branch || '');
+  const [description, setDescription] = useState(tree.description || '');
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+    onSave({
+      name: name.trim(),
+      branch: branch.trim(),
+      description: description.trim(),
+      bannerTitle: (bannerTitle || name).trim(),
+    });
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md border border-stone-200 overflow-hidden">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-stone-100 bg-amber-50/60">
+          <h3 className="font-bold text-stone-900 flex items-center gap-2">
+            <Edit3 className="w-4 h-4 text-amber-700" />
+            Chỉnh sửa tiêu đề dòng họ
+          </h3>
+          <button onClick={onClose} className="p-1 rounded-lg hover:bg-stone-200/70 text-stone-500 cursor-pointer">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="p-5 space-y-4">
+          <div>
+            <label className="block text-sm font-semibold text-stone-700 mb-1">
+              Tên phả đồ <span className="text-red-500">*</span>
+            </label>
+            <input
+              autoFocus
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Ví dụ: Phả đồ họ Nguyễn chi Cả"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-amber-500 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-semibold text-stone-700 mb-1">
+              Tiêu đề hiển thị (Website &amp; Cuốn thư)
+            </label>
+            <input
+              value={bannerTitle}
+              onChange={(e) => setBannerTitle(e.target.value)}
+              placeholder="Ví dụ: PHẢ ĐỒ HỌ NGUYỄN CHI CẢ"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-amber-500 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-semibold text-stone-700 mb-1">Chi nhánh / Quê quán</label>
+            <input
+              value={branch}
+              onChange={(e) => setBranch(e.target.value)}
+              placeholder="Ví dụ: Chi Cả — Nghệ An"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-semibold text-stone-700 mb-1">Mô tả dòng họ</label>
+            <textarea
+              rows={2}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Ví dụ: Gia phả lưu truyền các thế hệ..."
+              className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm"
+            />
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 rounded-xl border border-stone-200 text-stone-600 hover:bg-stone-50 text-sm font-semibold cursor-pointer"
+            >
+              Hủy
+            </button>
+            <button
+              type="submit"
+              className="px-4 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-sm font-semibold cursor-pointer"
+            >
+              Lưu thay đổi
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
 
 export function CreateTreeModal({ onClose, onCreate }) {
   const [name, setName] = useState('');

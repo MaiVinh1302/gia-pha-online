@@ -30,6 +30,7 @@ import TreeCanvas from './components/TreeCanvas';
 import { QuickAddModal, MemberDetailModal } from './components/MemberModals';
 import {
   CreateTreeModal,
+  EditTreeModal,
   ExportImageModal,
   PasscodeGate,
   PrivacyModal,
@@ -43,6 +44,7 @@ export default function App() {
 
   // Modals
   const [showCreateTree, setShowCreateTree] = useState(false);
+  const [editingTree, setEditingTree] = useState(null);
   const [quickAdd, setQuickAdd] = useState(null); // { mode: 'first'|'spouse'|'child', targetMember }
   const [editingMember, setEditingMember] = useState(null);
   const [showPrivacy, setShowPrivacy] = useState(false);
@@ -419,13 +421,24 @@ export default function App() {
             >
               <Menu className="w-5 h-5" />
             </button>
-            <div className="min-w-0">
-              <h1 className="font-bold text-stone-900 truncate">
-                {activeTree?.name}
-              </h1>
-              <p className="text-xs text-stone-500 truncate">
-                {activeTree?.branch || 'Quản lý gia phả trực tuyến'}
-              </p>
+            <div className="min-w-0 flex items-center gap-2">
+              <div className="min-w-0">
+                <h1 className="font-bold text-stone-900 truncate">
+                  {activeTree?.name}
+                </h1>
+                <p className="text-xs text-stone-500 truncate">
+                  {activeTree?.branch || 'Quản lý gia phả trực tuyến'}
+                </p>
+              </div>
+              {activeTree && (
+                <button
+                  onClick={() => setEditingTree(activeTree)}
+                  className="p-1.5 rounded-lg hover:bg-stone-100 text-stone-500 hover:text-amber-700 transition cursor-pointer shrink-0"
+                  title="Chỉnh sửa tiêu đề dòng họ"
+                >
+                  <Edit3 className="w-4 h-4" />
+                </button>
+              )}
             </div>
           </div>
 
@@ -564,6 +577,13 @@ export default function App() {
                           className="flex-1 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold cursor-pointer"
                         >
                           Phả đồ
+                        </button>
+                        <button
+                          onClick={() => setEditingTree(t)}
+                          className="p-2 rounded-xl text-stone-500 hover:text-amber-700 hover:bg-amber-50 cursor-pointer"
+                          title="Chỉnh sửa tiêu đề"
+                        >
+                          <Edit3 className="w-4 h-4" />
                         </button>
                         <button
                           onClick={() => handleDeleteTree(t.id)}
@@ -734,7 +754,15 @@ export default function App() {
                 />
               ) : (
                 <>
-                  <div className="bg-gradient-to-r from-red-900 via-red-800 to-red-900 text-amber-100 rounded-2xl p-6 text-center border-2 border-amber-500 shadow-sm">
+                  <div className="relative bg-gradient-to-r from-red-900 via-red-800 to-red-900 text-amber-100 rounded-2xl p-6 text-center border-2 border-amber-500 shadow-sm">
+                    <button
+                      onClick={() => setEditingTree(activeTree)}
+                      className="no-print absolute top-3 right-3 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-black/25 hover:bg-black/40 text-amber-100 text-xs font-medium cursor-pointer"
+                      title="Chỉnh sửa tiêu đề dòng họ"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                      Sửa tiêu đề
+                    </button>
                     <h2 className="font-serif-vn text-2xl font-bold tracking-wide">
                       {activeTree.exportSettings?.title || activeTree.name.toUpperCase()}
                     </h2>
@@ -759,6 +787,35 @@ export default function App() {
         <CreateTreeModal
           onClose={() => setShowCreateTree(false)}
           onCreate={handleCreateTree}
+        />
+      )}
+
+      {editingTree && (
+        <EditTreeModal
+          tree={editingTree}
+          onClose={() => setEditingTree(null)}
+          onSave={({ name, branch, description, bannerTitle }) => {
+            setStore((prev) => ({
+              ...prev,
+              trees: prev.trees.map((t) =>
+                t.id === editingTree.id
+                  ? {
+                      ...t,
+                      name,
+                      branch,
+                      description,
+                      updatedAt: new Date().toISOString(),
+                      exportSettings: {
+                        ...t.exportSettings,
+                        title: bannerTitle,
+                      },
+                    }
+                  : t
+              ),
+            }));
+            setEditingTree(null);
+            notify(`Đã cập nhật tiêu đề "${name}".`);
+          }}
         />
       )}
 
