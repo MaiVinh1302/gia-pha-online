@@ -2,6 +2,16 @@ const STORAGE_KEY = 'gia_pha_viet_online_v1';
 
 export const MAX_TREES = 5;
 
+export const DEFAULT_ACCESS_CONTROL = {
+  adminPin: '1234',
+  editorPin: '2026',
+  defaultRole: 'viewer', // 'viewer' | 'editor' | 'admin'
+  authorizedEditors: [
+    { id: 'auth_1', name: 'Trưởng tộc (Quản trị)', role: 'admin', note: 'Toàn quyền quản lý & phân quyền' },
+    { id: 'auth_2', name: 'Thư ký dòng họ', role: 'editor', note: 'Thêm & cập nhật thông tin thành viên' },
+  ],
+};
+
 export function createEmptyMember(overrides = {}) {
   return {
     id: crypto.randomUUID ? crypto.randomUUID() : `m_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
@@ -205,7 +215,13 @@ export function loadStore() {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && Array.isArray(parsed.trees)) {
-        return parsed;
+        return {
+          ...parsed,
+          accessControl: {
+            ...DEFAULT_ACCESS_CONTROL,
+            ...(parsed.accessControl || {}),
+          },
+        };
       }
     }
   } catch {
@@ -215,6 +231,7 @@ export function loadStore() {
   const initial = {
     trees: [sample],
     activeTreeId: sample.id,
+    accessControl: { ...DEFAULT_ACCESS_CONTROL },
   };
   saveStore(initial);
   return initial;

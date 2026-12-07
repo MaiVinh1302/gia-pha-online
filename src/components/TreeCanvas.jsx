@@ -16,6 +16,7 @@ import { CARD_W, CARD_H, computeTreeLayout } from '../utils/treeLayout';
 export default function TreeCanvas({
   tree,
   publicView = false,
+  canDelete = true,
   onAddFirstMember,
   onAddSpouse,
   onAddChild,
@@ -310,17 +311,21 @@ export default function TreeCanvas({
                         Thêm con (cần vợ/chồng)
                       </div>
                     )}
-                    <div className="my-1 border-t border-stone-100" />
-                    <button
-                      onClick={() => {
-                        setOpenMenuId(null);
-                        onDeleteMember(m);
-                      }}
-                      className="w-full px-3 py-2 text-left hover:bg-red-50 text-red-600 flex items-center gap-2 cursor-pointer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                      Xóa thành viên
-                    </button>
+                    {canDelete && (
+                      <>
+                        <div className="my-1 border-t border-stone-100" />
+                        <button
+                          onClick={() => {
+                            setOpenMenuId(null);
+                            onDeleteMember(m);
+                          }}
+                          className="w-full px-3 py-2 text-left hover:bg-red-50 text-red-600 flex items-center gap-2 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          Xóa thành viên
+                        </button>
+                      </>
+                    )}
                   </div>
                 )}
               </div>

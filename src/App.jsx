@@ -18,8 +18,10 @@ import {
   CheckCircle2,
   Menu,
   X,
+  KeyRound,
 } from 'lucide-react';
 import {
+  DEFAULT_ACCESS_CONTROL,
   MAX_TREES,
   createEmptyMember,
   getTreeStats,
@@ -33,7 +35,9 @@ import {
   EditTreeModal,
   ExportImageModal,
   PasscodeGate,
+  PermissionsSettingsModal,
   PrivacyModal,
+  RoleSwitchModal,
 } from './components/FeatureModals';
 import { exportTreeToExcel, importMembersFromExcel } from './utils/exportUtils';
 
@@ -49,6 +53,17 @@ export default function App() {
   const [editingMember, setEditingMember] = useState(null);
   const [showPrivacy, setShowPrivacy] = useState(false);
   const [showExportImg, setShowExportImg] = useState(false);
+  const [showRoleModal, setShowRoleModal] = useState(false);
+  const [showPermSettings, setShowPermSettings] = useState(false);
+
+  const [currentRole, setCurrentRole] = useState(() => {
+    const initial = loadStore();
+    return initial.accessControl?.defaultRole || 'viewer';
+  });
+
+  const canEditMembers = currentRole === 'admin' || currentRole === 'editor';
+  const canManageTree = currentRole === 'admin';
+  const accessControl = store.accessControl || DEFAULT_ACCESS_CONTROL;
 
   // Public view passcode unlock state
   const [unlockedTrees, setUnlockedTrees] = useState({});
@@ -387,13 +402,27 @@ export default function App() {
                 <Download className="w-4 h-4" />
                 Sao lưu JSON
               </button>
-              <button
-                onClick={() => jsonInputRef.current?.click()}
-                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-stone-300 hover:bg-stone-800 hover:text-white cursor-pointer"
-              >
-                <Upload className="w-4 h-4" />
-                Khôi phục JSON
-              </button>
+              {canManageTree && (
+                <>
+                  <button
+                    onClick={() => jsonInputRef.current?.click()}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-stone-300 hover:bg-stone-800 hover:text-white cursor-pointer"
+                  >
+                    <Upload className="w-4 h-4" />
+                    Khôi phục JSON
+                  </button>
+                  <button
+                    onClick={() => {
+                      setShowPermSettings(true);
+                      setSidebarOpen(false);
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-stone-300 hover:bg-stone-800 hover:text-white cursor-pointer"
+                  >
+                    <KeyRound className="w-4 h-4" />
+                    Phân quyền &amp; Mã PIN
+                  </button>
+                </>
+              )}
               <input
                 ref={jsonInputRef}
                 type="file"
@@ -430,7 +459,7 @@ export default function App() {
                   {activeTree?.branch || 'Quản lý gia phả trực tuyến'}
                 </p>
               </div>
-              {activeTree && (
+              {activeTree && canManageTree && (
                 <button
                   onClick={() => setEditingTree(activeTree)}
                   className="p-1.5 rounded-lg hover:bg-stone-100 text-stone-500 hover:text-amber-700 transition cursor-pointer shrink-0"
@@ -443,6 +472,24 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-2">
+            <button
+              onClick={() => setShowRoleModal(true)}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer ${
+                currentRole === 'admin'
+                  ? 'bg-amber-700 text-white border-amber-700'
+                  : currentRole === 'editor'
+                  ? 'bg-sky-50 text-sky-800 border-sky-200 hover:bg-sky-100'
+                  : 'bg-stone-100 text-stone-700 border-stone-200 hover:bg-stone-200'
+              }`}
+              title="Nhấn để chuyển vai trò / đăng nhập quyền chỉnh sửa"
+            >
+              <KeyRound className="w-3.5 h-3.5" />
+              {currentRole === 'admin'
+                ? 'Quản trị viên'
+                : currentRole === 'editor'
+                ? 'Biên tập viên'
+                : 'Chỉ xem'}
+            </button>
             {activeTree?.privacy?.isPrivate ? (
               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-semibold">
                 <Lock className="w-3 h-3" /> Riêng tư
@@ -523,13 +570,15 @@ export default function App() {
                     Tạo tối đa {MAX_TREES} phả đồ riêng biệt cho các chi nhánh dòng họ.
                   </p>
                 </div>
-                <button
-                  onClick={() => setShowCreateTree(true)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-sm font-semibold cursor-pointer"
-                >
-                  <Plus className="w-4 h-4" />
-                  Tạo gia phả
-                </button>
+                {canManageTree && (
+                  <button
+                    onClick={() => setShowCreateTree(true)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-sm font-semibold cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" />
+                    Tạo gia phả
+                  </button>
+                )}
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -578,20 +627,24 @@ export default function App() {
                         >
                           Phả đồ
                         </button>
-                        <button
-                          onClick={() => setEditingTree(t)}
-                          className="p-2 rounded-xl text-stone-500 hover:text-amber-700 hover:bg-amber-50 cursor-pointer"
-                          title="Chỉnh sửa tiêu đề"
-                        >
-                          <Edit3 className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => handleDeleteTree(t.id)}
-                          className="p-2 rounded-xl text-stone-400 hover:text-red-600 hover:bg-red-50 cursor-pointer"
-                          title="Xóa phả đồ"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        {canManageTree && (
+                          <>
+                            <button
+                              onClick={() => setEditingTree(t)}
+                              className="p-2 rounded-xl text-stone-500 hover:text-amber-700 hover:bg-amber-50 cursor-pointer"
+                              title="Chỉnh sửa tiêu đề"
+                            >
+                              <Edit3 className="w-4 h-4" />
+                            </button>
+                            <button
+                              onClick={() => handleDeleteTree(t.id)}
+                              className="p-2 rounded-xl text-stone-400 hover:text-red-600 hover:bg-red-50 cursor-pointer"
+                              title="Xóa phả đồ"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </>
+                        )}
                       </div>
                     </div>
                   );
@@ -611,28 +664,34 @@ export default function App() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    onClick={() => setShowPrivacy(true)}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-stone-200 hover:bg-stone-50 text-xs font-semibold text-stone-700 cursor-pointer"
-                  >
-                    <Shield className="w-3.5 h-3.5 text-amber-700" />
-                    Riêng tư / Công khai
-                  </button>
+                  {canManageTree && (
+                    <button
+                      onClick={() => setShowPrivacy(true)}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-stone-200 hover:bg-stone-50 text-xs font-semibold text-stone-700 cursor-pointer"
+                    >
+                      <Shield className="w-3.5 h-3.5 text-amber-700" />
+                      Riêng tư / Công khai
+                    </button>
+                  )}
 
-                  <button
-                    onClick={() => excelInputRef.current?.click()}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-stone-200 hover:bg-stone-50 text-xs font-semibold text-stone-700 cursor-pointer"
-                  >
-                    <Upload className="w-3.5 h-3.5 text-emerald-700" />
-                    Nhập Excel
-                  </button>
-                  <input
-                    ref={excelInputRef}
-                    type="file"
-                    accept=".xlsx,.xls,.csv"
-                    onChange={handleExcelImport}
-                    className="hidden"
-                  />
+                  {canEditMembers && (
+                    <>
+                      <button
+                        onClick={() => excelInputRef.current?.click()}
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-stone-200 hover:bg-stone-50 text-xs font-semibold text-stone-700 cursor-pointer"
+                      >
+                        <Upload className="w-3.5 h-3.5 text-emerald-700" />
+                        Nhập Excel
+                      </button>
+                      <input
+                        ref={excelInputRef}
+                        type="file"
+                        accept=".xlsx,.xls,.csv"
+                        onChange={handleExcelImport}
+                        className="hidden"
+                      />
+                    </>
+                  )}
 
                   <button
                     onClick={() => exportTreeToExcel(activeTree)}
@@ -654,6 +713,8 @@ export default function App() {
 
               <TreeCanvas
                 tree={activeTree}
+                publicView={!canEditMembers}
+                canDelete={canManageTree}
                 onAddFirstMember={() => setQuickAdd({ mode: 'first', targetMember: null })}
                 onAddSpouse={(m) => setQuickAdd({ mode: 'spouse', targetMember: m })}
                 onAddChild={(m) => setQuickAdd({ mode: 'child', targetMember: m })}
@@ -713,17 +774,19 @@ export default function App() {
                           <button
                             onClick={() => setEditingMember(m)}
                             className="p-1.5 rounded-lg hover:bg-stone-200/70 text-stone-600 cursor-pointer"
-                            title="Chỉnh sửa"
+                            title={canEditMembers ? 'Chỉnh sửa' : 'Xem chi tiết'}
                           >
                             <Edit3 className="w-4 h-4" />
                           </button>
-                          <button
-                            onClick={() => handleDeleteMember(m)}
-                            className="p-1.5 rounded-lg hover:bg-red-50 text-red-600 cursor-pointer"
-                            title="Xóa"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+                          {canManageTree && (
+                            <button
+                              onClick={() => handleDeleteMember(m)}
+                              className="p-1.5 rounded-lg hover:bg-red-50 text-red-600 cursor-pointer"
+                              title="Xóa"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
                         </td>
                       </tr>
                     ))}
@@ -755,14 +818,16 @@ export default function App() {
               ) : (
                 <>
                   <div className="relative bg-gradient-to-r from-red-900 via-red-800 to-red-900 text-amber-100 rounded-2xl p-6 text-center border-2 border-amber-500 shadow-sm">
-                    <button
-                      onClick={() => setEditingTree(activeTree)}
-                      className="no-print absolute top-3 right-3 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-black/25 hover:bg-black/40 text-amber-100 text-xs font-medium cursor-pointer"
-                      title="Chỉnh sửa tiêu đề dòng họ"
-                    >
-                      <Edit3 className="w-3.5 h-3.5" />
-                      Sửa tiêu đề
-                    </button>
+                    {canManageTree && (
+                      <button
+                        onClick={() => setEditingTree(activeTree)}
+                        className="no-print absolute top-3 right-3 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-black/25 hover:bg-black/40 text-amber-100 text-xs font-medium cursor-pointer"
+                        title="Chỉnh sửa tiêu đề dòng họ"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                        Sửa tiêu đề
+                      </button>
+                    )}
                     <h2 className="font-serif-vn text-2xl font-bold tracking-wide">
                       {activeTree.exportSettings?.title || activeTree.name.toUpperCase()}
                     </h2>
@@ -834,7 +899,7 @@ export default function App() {
       {editingMember && (
         <MemberDetailModal
           member={editingMember}
-          readOnly={tab === 'public'}
+          readOnly={tab === 'public' || !canEditMembers}
           onClose={() => setEditingMember(null)}
           onSave={handleSaveMember}
         />
@@ -863,6 +928,41 @@ export default function App() {
           onSaveSettings={(exportSettings) =>
             updateActiveTree((t) => ({ ...t, exportSettings }))
           }
+        />
+      )}
+
+      {showRoleModal && (
+        <RoleSwitchModal
+          currentRole={currentRole}
+          accessControl={accessControl}
+          onClose={() => setShowRoleModal(false)}
+          onSelectRole={(role) => {
+            setCurrentRole(role);
+            setShowRoleModal(false);
+            notify(
+              role === 'admin'
+                ? 'Đã chuyển sang quyền Quản trị viên.'
+                : role === 'editor'
+                ? 'Đã chuyển sang quyền Biên tập viên.'
+                : 'Đã chuyển sang chế độ Chỉ xem.'
+            );
+          }}
+          onOpenSettings={() => {
+            setShowRoleModal(false);
+            setShowPermSettings(true);
+          }}
+        />
+      )}
+
+      {showPermSettings && (
+        <PermissionsSettingsModal
+          accessControl={accessControl}
+          onClose={() => setShowPermSettings(false)}
+          onSave={(nextAccess) => {
+            setStore((prev) => ({ ...prev, accessControl: nextAccess }));
+            setShowPermSettings(false);
+            notify('Đã cập nhật cài đặt phân quyền & mã PIN.');
+          }}
         />
       )}
 
